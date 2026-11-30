@@ -1,35 +1,32 @@
-# How I used AI
+# AI use
 
-I used AI a lot on this project and I want to be clear about where.
+## My part
 
-## Tools
+I chose the problem and drove the project. Concretely:
 
-- **OpenAI Codex**: wrote the first version of `youtube_srt.py`, the command-line tool that saves transcripts and videos, plus its tests and `setup.sh`. That's the first commit in this repo
-- **Claude (Claude Code)**: wrote most of the new code (the window in `gui.py`, the audio option, views in file names, the YouTube API part, the filters, the dark theme). It also ran the tests, drove the window to check it worked, and helped me research other tools and the YouTube API
-- Claude also helped me draft this README, RESEARCH.md and this file from what actually happened in our sessions. I went through them and changed them to say what I mean
+- **Requirements.** Latest vs Popular, Week / Month / Year only applying to Popular, Select all, Transcripts / Videos / Audio / Both, one folder per channel, file names with exact view counts
+- **Technical decisions.** Python and tkinter instead of C++ so the whole thing stays small enough for me to understand. Bringing in the YouTube Data API once it was clear yt-dlp couldn't give exact views or Shorts dates, and only asking it for views and dates (no comments or likes). Plain `urllib` instead of Google's client library
+- **Keeping it simple.** I cut things that added code without adding value: hover effects, comments, likes, AI summaries
+- **Testing by using it.** Most of the real bugs came from me running it on real channels and noticing something was off: Long form looking like it did nothing, the date filter "sticking" after switching back to Latest, a cut-off folder name, no scrollbar on the table
 
-## What I did myself
+## The tools
 
-- Picked the problem (finding the best videos on a channel for my own research and for AI training data)
-- Decided the features: Latest vs Popular, Week/Month/Year only for Popular, Select all, Audio and Both options, exact views in the file names
-- Made the design calls when there was a choice. For example: Python and tkinter instead of C++ (so I could understand it), only exact views and dates from the API (no comments or likes), no hover effects, the dark charcoal theme
-- Tested it by actually using it on real channels and reporting what looked wrong
+- **OpenAI Codex** for the first command-line version of `youtube_srt.py` and its tests
+- **Claude Code** as a coding assistant for the window, the new download options and the API code, for looking up docs and other tools, and for help writing up these documents
 
-## Things the AI got wrong or that didn't help
+## Where the AI was wrong
 
-- **The window crashed.** The first window updated the screen from a background thread. tkinter doesn't allow that, and it crashed in testing. It was rewritten to use a queue (see RESEARCH.md #4)
-- **Upload dates were blank.** The code assumed the yt-dlp Python library gives the same `upload_date` as the terminal. It doesn't, it gives a timestamp (RESEARCH.md #5)
-- **"vs avg" wasn't consistent.** The first version averaged over a different number of videos depending on the mode (RESEARCH.md #6)
-- **The suggestion to use YouTube's own popular sort URL didn't work.** yt-dlp ignored it (RESEARCH.md #2)
-- **An error left old results on screen.** When Long form failed on a Shorts-only channel the old list stayed up, which made me think long videos were broken (RESEARCH.md #7)
-- **It added things I didn't need.** Hover colours on buttons, and code written in a very packed style (several statements on one line). I had the hover effects removed because I'd have to explain code that does nothing useful
-- **Sources didn't agree.** When it researched API costs, the sources it found disagreed. I went with the official Google docs
+- The first window updated the screen from a background thread, which tkinter doesn't allow. It crashed in testing and was changed to use a queue (RESEARCH.md #4)
+- It assumed the yt-dlp Python library returns `upload_date` like the terminal does. It returns a timestamp, so every date was blank (#5)
+- "vs avg" was averaged over a different number of videos depending on the mode, so the same video showed different scores (#6)
+- Its suggestion to use YouTube's own popular-sort URL didn't work, yt-dlp ignores it (#2)
+- When listing failed, the old results stayed on screen, which hid the real reason (#7)
+- It tended to write packed code (several statements on one line) and add visual extras I hadn't asked for
 
-## How I checked the AI's work
+## How I checked it
 
-- **Ran it on real channels** (Gneef for Shorts, MrBeast for both) and compared what the app showed with the YouTube website: titles, order, views, dates
-- **Checked the numbers.** "Stay Sad" showed 2,000,000 views without the API and 2,062,778 with it, which matched YouTube
-- **Unit tests:** `python -m unittest` runs 5 tests with a fake yt-dlp (URL handling, transcription to SRT, video download, batch report and ZIP, and the picked audio download with views in the file name). I ran them after every change
-- **Downloaded real files** and opened them. For example the MP3 test produced a valid 2 min 59 s MP3
-- **Reading the code** function by function so I can explain what each part does, and asking for explanations of the parts I don't get yet
-- **Checked the API key never goes into Git** with `git ls-files` before pushing
+- Ran it on real channels (Gneef for Shorts, MrBeast for both Shorts and long videos) and checked titles, order, views and dates against YouTube
+- Compared numbers with and without the API: "Stay Sad" went from a rounded 2,000,000 to 2,062,778
+- 5 unit tests with a fake yt-dlp, run after changes (`python -m unittest`)
+- Downloaded real files and opened them
+- Went through the code function by function until I could explain each part, and checked that the API key never went into Git
