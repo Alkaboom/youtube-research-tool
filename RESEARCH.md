@@ -15,6 +15,26 @@ The goal was simple: collect scripts from the videos that actually performed on 
 - A channel has separate tabs. `youtube.com/@name/shorts` and `youtube.com/@name/videos` are different lists, which is how the Shorts / Long form switch works
 - yt-dlp can be used as a Python library (`yt_dlp.YoutubeDL(...).extract_info(...)`), not only from the terminal
 
+## 1b. Getting a transcript for videos that don't have one
+
+**What I needed:** a script for every video, not just the ones with captions, otherwise my data has holes in it.
+
+**What I learned about YouTube captions:**
+- A video can have **creator-uploaded captions** (written by the channel, usually accurate) and/or **auto-generated captions** (YouTube's own speech recognition)
+- Some videos have **neither**: very new uploads YouTube hasn't processed yet, videos where the creator turned captions off, or videos that are mostly music
+- The library `youtube-transcript-api` asks YouTube's caption service for a video's caption tracks directly, without downloading the video. yt-dlp can do the same with `--write-subs --write-auto-subs --skip-download`
+
+**What I did, in order for each video:**
+1. Ask `youtube-transcript-api` for an English track, **preferring the creator's captions over auto-generated ones**, and save it as `.srt`
+2. If that request fails, try yt-dlp's caption download instead
+3. If there are still no captions, download **only the audio**, run it through **Whisper** on my own computer, write the `.srt` from Whisper's timed segments, then delete the audio
+
+**What I learned about Whisper:** it's OpenAI's open-source speech-to-text model. I use `faster-whisper`, a faster version that runs on a normal laptop CPU. It doesn't need the internet or an account once the model is downloaded (the small `base` model is about 150 MB). It returns the text in segments with start and end times, which map straight onto SRT subtitle lines. Two settings mattered:
+- `vad_filter=True`: voice activity detection skips the parts with no speech. Without it Whisper can make up words over music or silence
+- `beam_size=5`: it compares 5 candidate transcriptions and keeps the most likely one, slower but more accurate
+
+The `report.csv` says which route each video took (`ok` for captions, `transcribed` for Whisper, `no_speech` if there was nothing to transcribe).
+
 ## 2. "Popular" isn't something I can just ask for
 
 I wanted Latest and Popular like on YouTube's channel page.

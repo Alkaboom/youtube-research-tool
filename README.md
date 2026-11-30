@@ -127,6 +127,7 @@ There are two Python files.
 
 Full details are in [RESEARCH.md](RESEARCH.md), but these took the most attempts:
 
+- **Getting a transcript for every video, even the ones without one.** It has to work in three layers: first ask YouTube for the video's caption track directly (fast, nothing downloaded), then try again through yt-dlp if that's blocked, and only if there are truly no captions, download just the audio and transcribe it locally with Whisper. Whisper also tends to "hear" words in music or silence, so it needed a voice-detection filter to skip those parts
 - **Getting real numbers for Shorts.** It took three tries. yt-dlp's date option worked in the terminal but gave nothing for Shorts, and the views were rounded ("2M"). Moving to yt-dlp's Python library made every date blank, because it returns a timestamp instead. In the end I brought in the official YouTube Data API for exact views and dates, and kept yt-dlp for the listing because it's free and doesn't use up the API quota
 - **"Popular" this week / month / year.** YouTube's own popular sort can't be reached this way, so I had to build my own ranking. Then the "vs avg" score came out different depending on which button you clicked first, until the average was always taken over the same 300 uploads
 - **Keeping the window responsive.** Downloads take minutes. The first version froze, then crashed with a thread error, and only worked once all the slow work moved to the background and the results came back through a queue
