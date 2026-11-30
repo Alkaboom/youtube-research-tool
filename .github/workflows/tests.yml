@@ -1,0 +1,20 @@
+# Runs the tests on GitHub's servers every time code is pushed or a pull request is opened.
+name: tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest            # a fresh Linux machine for every run
+    steps:
+      - uses: actions/checkout@v4     # download this repository onto it
+      - uses: actions/setup-python@v5 # install Python
+        with:
+          python-version: "3.13"
+          cache: pip                  # reuse downloaded packages between runs
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Check every file compiles
+        run: python -m py_compile gui.py youtube_srt.py test_youtube_srt.py
+      - name: Run the unit tests
+        run: python -m unittest -v

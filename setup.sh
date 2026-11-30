@@ -14,7 +14,7 @@ if ! command -v ffmpeg >/dev/null; then
   fi
 fi
 python3 -m venv .venv
-.venv/bin/python -m pip install --upgrade "yt-dlp[default]" certifi youtube-transcript-api faster-whisper "av>=11,<19"
+.venv/bin/python -m pip install -r requirements.txt
 if ! command -v deno >/dev/null; then
   if command -v brew >/dev/null; then
     brew install deno

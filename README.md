@@ -1,5 +1,7 @@
 # YouTube Research Tool
 
+[![tests](https://github.com/Alkaboom/youtube-research-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/Alkaboom/youtube-research-tool/actions/workflows/tests.yml)
+
 A small desktop app for finding the videos that actually worked on a YouTube channel, and saving them so I can study them later.
 
 You type a channel, it shows you a table of that channel's videos with views, upload date and how each one did compared with the channel's normal. You tick the ones you care about and download them as transcripts, videos, MP3 audio, or transcripts and video together.
@@ -72,6 +74,8 @@ The downloader also works on its own without the window:
 ```
 
 The tests use a fake yt-dlp so they run offline in a couple of seconds.
+
+They also run automatically on GitHub on every push (`.github/workflows/tests.yml`), on a fresh machine with the exact versions in `requirements.txt`. The badge at the top shows whether the latest version passes.
 
 ## How it works
 
