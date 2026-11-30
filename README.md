@@ -1,57 +1,127 @@
-# YouTube Shorts to timestamped SRT
+# YouTube Research Tool
 
-## Run on Mac
+A small desktop app for finding the videos that actually worked on a YouTube channel, and saving them so I can study them later.
 
-Open Terminal in this folder and run:
+You type a channel, it shows you a table of that channel's videos with views, upload date and how each one did compared with the channel's normal. You tick the ones you care about and download them as transcripts, videos, MP3 audio, or transcripts and video together.
 
-```sh
+## Why I built it
+
+I make story videos for YouTube Shorts. When I study other channels I want to know which of their videos really took off, not just which ones are newest. YouTube's own channel page doesn't make that easy, and copying titles and view counts into a spreadsheet by hand takes forever.
+
+I'm also collecting examples to train an AI model on what a good video looks like (pacing, hooks, that kind of thing). For that I need the video, the transcript and the numbers together, in a tidy folder, for a lot of videos at once.
+
+So the problem was: **given a channel, show me its best videos and let me save them in bulk.**
+
+## What it does
+
+- **Input:** a channel link or @handle (for example `@MrBeast`), plus a few choices
+- **Shorts or Long form:** which tab of the channel to look at
+- **Latest or Popular:** newest first, or most viewed first
+- **Week / Month / Year / All:** only used with Popular. "Popular this month" means the most viewed videos uploaded in the last 30 days
+- **How many:** 20, 40, whatever you want
+- **The table** shows title, exact views, upload date and **vs avg** (that video's views divided by the channel's average)
+  - blue = 3x the average or more (a hit, worth studying)
+  - white = normal
+  - grey = under half the average
+- **Select all** or tick single rows, then **Download ticked** as Transcripts, Videos, Audio or Both
+- **Export CSV** saves the table as a spreadsheet
+
+Output goes into one folder per channel, like `Gneef - Videos/`, and the files are named after the video and its views, for example `Stay Sad - 2,062,778 views.mp4`. Each download folder also gets a `report.csv` saying which videos worked and which didn't (and why).
+
+## How to run it
+
+You need a Mac with Python 3.10 or newer and [Homebrew](https://brew.sh).
+
+```bash
+git clone <this repo>
+cd <this repo>
 bash setup.sh
-bash run.sh 'https://www.youtube.com/@Gneef' --count 35
+.venv/bin/python gui.py
 ```
 
-Or run `bash run.sh` to enter a channel URL and count interactively.
+`setup.sh` makes a private Python environment (`.venv`) and installs yt-dlp, faster-whisper and the other libraries. It also installs ffmpeg with Homebrew if it's missing. After that you can just double-click `YouTube Research.command`.
 
-Setup installs yt-dlp with its default dependencies, certifi's certificate bundle, and faster-whisper in a private Python environment. It also installs FFmpeg and Deno using Homebrew if they are missing. Requires Python 3.10+; this version was installed on an Apple Silicon Mac with Python 3.13.
+If your Python came from Homebrew and the window doesn't open, you may need `brew install python-tk`. The Python from python.org already includes it.
 
-## Modes
+### Optional: YouTube API key (recommended)
 
-- `--mode auto` (default): try existing YouTube captions, then transcribe audio if no SRT was obtained.
-- `--mode transcribe`: download audio and always perform local speech recognition.
-- `--mode captions`: retrieve existing captions directly with youtube-transcript-api; fall back to yt-dlp if direct access fails. No artificial subtitle delay and no audio transcription. The direct route saves one matching track, preferring uploaded captions. Videos without matching captions are skipped.
+Without a key the app still works, but views on Shorts are rounded ("2M") and Shorts have no upload dates, so Week/Month/Year can't filter them.
 
-The first transcription downloads a Whisper model. Speech recognition runs locally on the CPU, requires no paid API key, and may take a while. Temporary audio is deleted afterwards, including on ordinary failures. The default `base` model favors speed; use `--model small` for a larger, slower model. Model files are cached by the model library for later runs.
+With a key you get exact views and real upload dates for everything:
 
-## Output
+1. Go to [console.cloud.google.com](https://console.cloud.google.com), make a project and enable **YouTube Data API v3**
+2. Credentials → Create credentials → API key. Restrict it to the YouTube Data API
+3. Save the key in a file called `youtube_api_key.txt` next to `gui.py`
 
-Each run creates a channel-named folder and ZIP in `/Users/yami/roblox animation/compatitor vids n transcript`. Separate SRT files sit directly in that folder and are named after their video titles. Unsupported filename characters are replaced, long titles are shortened, and duplicate titles receive numbered suffixes. Repeated channel runs add a date/time suffix to the folder to preserve earlier results. `report.csv` maps titles and URLs to filenames; `run.json` records the request. Use `--output "/path/to/folder"` to change the parent directory or `--no-zip` for folder only.
+The key file is in `.gitignore` so it never ends up on GitHub. Each search uses about 6 of the free 10,000 daily units.
 
-The count is videos checked, not guaranteed successful transcriptions. The tool reads the channel's Shorts tab in the order YouTube returns. Use `--kind videos` for regular uploads. Individual video URLs and playlists also work. Private/deleted videos and blocked downloads cannot be transcribed; failures are reported and the batch continues. YouTube rate limits still apply.
+### Command line
 
-## Language and timing
+The downloader also works on its own without the window:
 
-`--speech-language en` sets the spoken language for Whisper; by default it auto-detects. `--language 'en.*'` selects YouTube caption tracks only. Whisper transcribes the spoken language rather than translating. SRT cues use segment timestamps; automatic recognition can make mistakes, especially with music or overlapping voices. No detected speech is reported as `no_speech`.
-
-## Troubleshooting
-
-Rerun `bash setup.sh` to update dependencies. The certificate fix installs certifi and enables its trusted certificate bundle; TLS verification stays enabled. If YouTube requires your login, `--cookies-from-browser chrome` is available explicitly, but cookies are not read by default. Rate limits should be allowed to clear before retrying.
-
-Listing/download operations time out after four minutes each; model download and transcription can take longer. Ctrl-C during processing saves completed results. Rerunning creates a fresh batch, not a resumed one. Exit 0 means at least one SRT exists; 2 means no SRT exists; 1 indicates a setup/listing error. Always check the CSV for partial failures.
-
-## Projects used and alternatives checked
-
-- yt-dlp: https://github.com/yt-dlp/yt-dlp — channel discovery and media/caption retrieval.
-- faster-whisper: https://github.com/SYSTRAN/faster-whisper — local speech recognition with segment timestamps.
-- yt-whisper: https://github.com/m1guelpf/yt-whisper — existing yt-dlp + Whisper CLI; documented output is VTT.
-- youtube-transcript-api: https://github.com/jdepoix/youtube-transcript-api — existing caption retrieval and SRT formatting; does not create speech recognition captions when none exist.
-
-Run local tests with `python3 -m unittest discover -s . -p 'test_*.py' -v`.
-
-
-## Separate video and transcript commands
-
-```sh
-bash transcripts.sh '@Gneef' --count 35
-bash videos.sh '@Gneef' --count 10
+```bash
+.venv/bin/python youtube_srt.py @Gneef --count 20 --download transcripts
+.venv/bin/python youtube_srt.py @MrBeast --kind videos --download audio --count 5
+.venv/bin/python youtube_srt.py --help
 ```
 
-These commands save separate `Channel - Transcripts` and `Channel - Videos` folders in your configured destination. Video mode downloads MP4 files named after video titles, without captions or speech recognition. Transcript mode keeps its fast captions-first behavior with speech fallback. Each supports its own count, channel URL, and `--kind videos` for regular uploads instead of Shorts. Videos include sound when available. Video downloads may use substantial disk space; `--no-zip` avoids duplicating them in a ZIP. Missing titles use the video ID. Duplicate names get numbered suffixes. Existing folders get a timestamp suffix on subsequent runs.
+### Tests
+
+```bash
+.venv/bin/python -m unittest -v
+```
+
+The tests use a fake yt-dlp so they run offline in a couple of seconds.
+
+## How it works
+
+There are two Python files.
+
+**`youtube_srt.py`** (about 270 lines) is the downloader. It started as a command-line tool and the window just calls it.
+
+1. Turns whatever you typed into the right channel page (`/shorts` or `/videos`)
+2. Asks [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the list of videos, or reads a list the window already picked (`--picked`)
+3. For each video:
+   - transcripts: tries the video's existing captions first. If there are none it downloads only the audio and transcribes it on my own computer with faster-whisper, then deletes the audio
+   - videos / audio: downloads with yt-dlp and renames the file to `Title - views`
+4. Writes `report.csv`, `run.json` and a ZIP of the folder
+
+**`gui.py`** (about 240 lines) is the window, built with tkinter, which comes with Python.
+
+1. **Listing:** yt-dlp gets the 300 newest uploads of the channel (just the list, nothing is downloaded). If there's an API key, the YouTube Data API is asked for exact views and upload dates, 50 videos per request
+2. **Sorting and filtering:** done in Python on that saved list. That's why clicking Popular or Month is instant. **Refresh** throws the saved list away and asks YouTube again
+3. **vs avg:** each video's views divided by the average views of those 300 uploads
+4. **Downloading:** the ticked videos are written to a small JSON file and passed to `youtube_srt.py --picked`, once per type (twice for "Both")
+5. **Not freezing:** fetching a list and downloading take seconds to minutes, so they run in background threads. tkinter can only be touched from its own thread, so the threads put their results in a queue and a small function (`poll`) checks that queue every 200 ms and updates the window
+
+## Limitations
+
+- **Popular is my ranking, not YouTube's.** YouTube's own "Popular" sort isn't reachable through yt-dlp, so I take the 300 newest uploads and sort them by views. For a channel that posts several times a day, 300 uploads might only go back a few weeks, so "Popular this year" really means "popular among the last 300"
+- Without an API key, Shorts views are rounded and Shorts have no dates
+- Mac only for now (the launcher, the setup script and the default folder are Mac-style)
+- Download speed depends on YouTube. If YouTube rate-limits you, the failed videos are listed in `report.csv`
+
+## What I'd improve with more time
+
+- Use the API's search to look across **many channels** for a topic, not just one channel
+- Scan more than 300 uploads, or keep paging until the date filter is covered
+- Pacing numbers from the transcripts (words per second, how fast the first 3 seconds go) and cuts per second from the video, to feed into the AI training data
+- Retention data for my own channel through the YouTube Analytics API (where viewers drop off), which is the best "good / bad" label I could get
+- Make it run on Windows too
+- Tests for the window's sorting and filtering code (right now only the downloader has tests)
+
+## A note on use
+
+This is for personal research. Downloading other people's videos can go against YouTube's Terms of Service and their copyright, so I only keep the files for my own study and don't re-upload anything. Training on other creators' content is something I'd want proper permission for before doing it at scale.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `gui.py` | the window |
+| `youtube_srt.py` | the downloader (also works from the command line) |
+| `test_youtube_srt.py` | unit tests |
+| `setup.sh` | one-time install |
+| `YouTube Research.command` | double-click launcher |
+| `RESEARCH.md` | what I had to learn and what went wrong |
+| `AI.md` | how I used AI on this project |
