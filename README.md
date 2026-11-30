@@ -60,8 +60,8 @@ Output goes into one folder per channel, like `Gneef - Videos/`, and the files a
 You need a Mac with Python 3.10 or newer and [Homebrew](https://brew.sh).
 
 ```bash
-git clone <this repo>
-cd <this repo>
+git clone https://github.com/Alkaboom/youtube-research-tool.git
+cd youtube-research-tool
 bash setup.sh
 .venv/bin/python gui.py
 ```
@@ -144,7 +144,7 @@ Full details are in [RESEARCH.md](RESEARCH.md), but these took the most attempts
 
 - **Popular is my ranking, not YouTube's.** YouTube's own "Popular" sort isn't reachable through yt-dlp, so I take the 300 newest uploads and sort them by views. For a channel that posts several times a day, 300 uploads might only go back a few weeks, so "Popular this year" really means "popular among the last 300"
 - Without an API key, Shorts views are rounded and Shorts have no dates
-- Mac only for now (the launcher, the setup script and the default folder are Mac-style)
+- Built and tested on macOS (the launcher, the setup script and the default folder are Mac-style)
 - Download speed depends on YouTube. If YouTube rate-limits you, the failed videos are listed in `report.csv`
 
 ## What I'd improve with more time
