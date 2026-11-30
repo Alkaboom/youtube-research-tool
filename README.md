@@ -2,9 +2,27 @@
 
 [![tests](https://github.com/Alkaboom/youtube-research-tool/actions/workflows/tests.yml/badge.svg)](https://github.com/Alkaboom/youtube-research-tool/actions/workflows/tests.yml)
 
-A small desktop app for finding the videos that actually worked on a YouTube channel, and saving them so I can study them later.
+**Find the videos that are actually working on any YouTube channel, and collect their scripts, video or audio in bulk, including videos that have no transcript.**
 
-You type a channel, it shows you a table of that channel's videos with views, upload date and how each one did compared with the channel's normal. You tick the ones you care about and download them as transcripts, videos, MP3 audio, or transcripts and video together.
+`Python` · `tkinter` · `yt-dlp` · `YouTube Data API` · `faster-whisper` · `GitHub Actions`
+
+## The problem
+
+Data drives most decisions now, and YouTube is one of the richest sources of it: millions of videos showing what people actually watch, on every topic, updated every day.
+
+For anyone making content, that data is the difference between guessing and knowing. To stay on trend you need to see which videos are working **right now**, study their scripts side by side, and spot what they have in common before the trend moves on. But getting that data is:
+
+- **Slow.** Most tools pull one transcript at a time, so collecting enough examples takes hours
+- **Incomplete.** Many videos have no transcript at all, so their content is out of reach
+- **Misleading.** Raw views don't show what really performed. Big channels get views just for being big, and the videos worth studying are the ones that beat their own channel's average
+- **Often paywalled.** The tools that help usually come as subscriptions, full of features you don't need
+
+## What it does
+
+- **Finds what's working now.** Scans a channel's 300 latest uploads in seconds and ranks each video against that channel's own average, filtered by this week, month or year
+- **Gets every script, fast.** Grabs the captions YouTube already has in seconds. Only for videos with none does it download the audio and transcribe it locally with Whisper, so nothing gets skipped and nothing is paid for
+- **Collects in bulk, unattended.** Pick the videos, click download, and come back to an organised folder of transcripts, video or audio, ready to analyse
+- **Built to be dependable.** Exact view counts and upload dates from the official YouTube Data API, batched to keep usage minimal. Automated tests on every push, and pinned dependencies so it installs the same way every time
 
 ## Screenshots
 
@@ -20,28 +38,21 @@ You type a channel, it shows you a table of that channel's videos with views, up
 
 ![Download finished](screenshots/download-finished.jpg)
 
-## Why I built it
+## Quick start
 
-I make a lot of different content: UGC, animation, story videos, Roblox animation, product reviews. You can't just make a video and hope it works. It has to follow what's working right now, and the only real way to know that is to study the channels that are already winning.
+On a Mac with Python 3.10+ and [Homebrew](https://brew.sh):
 
-There's a catch though. A big channel getting lots of views doesn't tell you much. It might just have a huge following, or it got there first, or it's the "meta" of that niche. The videos worth studying are the ones doing far better than that channel usually does, especially on smaller channels. And one script on its own teaches you nothing. You need dozens, side by side, to see what overlaps: the hooks, the pacing, how the story moves.
+```bash
+git clone https://github.com/Alkaboom/youtube-research-tool.git
+cd youtube-research-tool
+bash setup.sh && .venv/bin/python gui.py
+```
 
-Getting that data by hand was the problem:
+Type a channel (for example `@MrBeast`), press Return, tick some videos and click **Download ticked**. Files go to `~/Downloads/YouTube Research`.
 
-- Most transcript sites only do **one video at a time**. Ten or twenty videos means sitting there clicking and waiting
-- **Some videos don't have transcripts at all**, so they just get skipped
-- Channels post new videos constantly, so you're always behind
-- Trends move fast. If I spend hours collecting and comparing scripts, someone else gets there first
+## Features in detail
 
-I'd also used paid tools like vidIQ. They help, but they're subscriptions, they're full of things I don't need, and the simple thing I actually wanted (give me the best videos from this channel and let me grab their scripts in bulk) isn't really there.
-
-So I built my own. You pick a channel, see which videos really outperformed, tick the ones you want, and leave it running. If a video has captions it uses them, and if it doesn't, it transcribes the audio itself with Whisper on my own computer, so no video gets ignored and nothing is paid. Come back later and the whole data set is sitting in a folder: transcripts, videos or audio, whatever I picked.
-
-The tool only **collects** the data. I use other AI tools afterwards to study the scripts: not to copy them, but to understand why they blew up (pacing, structure, how they market something). I picked this for the challenge because it's a problem I run into all the time and it was clearly solvable, and it's something I'll keep using every day.
-
-## What it does
-
-- **Input:** a channel link or @handle (for example `@MrBeast`), plus a few choices
+- **Input:** a channel link or @handle, plus a few choices
 - **Shorts or Long form:** which tab of the channel to look at
 - **Latest or Popular:** newest first, or most viewed first
 - **Week / Month / Year / All:** only used with Popular. "Popular this month" means the most viewed videos uploaded in the last 30 days
@@ -55,18 +66,9 @@ The tool only **collects** the data. I use other AI tools afterwards to study th
 
 Output goes into one folder per channel, like `Gneef - Videos/`, and the files are named after the video and its views, for example `Stay Sad - 2,062,778 views.mp4`. Each download folder also gets a `report.csv` saying which videos worked and which didn't (and why).
 
-## How to run it
+## Setup details
 
-You need a Mac with Python 3.10 or newer and [Homebrew](https://brew.sh).
-
-```bash
-git clone https://github.com/Alkaboom/youtube-research-tool.git
-cd youtube-research-tool
-bash setup.sh
-.venv/bin/python gui.py
-```
-
-`setup.sh` makes a private Python environment (`.venv`) and installs yt-dlp, faster-whisper and the other libraries. It also installs ffmpeg with Homebrew if it's missing. After that you can just double-click `YouTube Research.command`.
+`setup.sh` makes a private Python environment (`.venv`) and installs the exact versions in `requirements.txt` (yt-dlp, faster-whisper and the rest). It also installs ffmpeg with Homebrew if it's missing. After that you can just double-click `YouTube Research.command`.
 
 If your Python came from Homebrew and the window doesn't open, you may need `brew install python-tk`. The Python from python.org already includes it.
 
@@ -98,11 +100,24 @@ The downloader also works on its own without the window:
 .venv/bin/python -m unittest -v
 ```
 
-The tests use a fake yt-dlp so they run offline in a couple of seconds.
-
-They also run automatically on GitHub on every push (`.github/workflows/tests.yml`), on a fresh machine with the exact versions in `requirements.txt`. The badge at the top shows whether the latest version passes.
+The tests use a fake yt-dlp so they run offline in a couple of seconds. They also run automatically on GitHub on every push (`.github/workflows/tests.yml`), on a fresh machine with the exact versions in `requirements.txt`. The badge at the top shows whether the latest version passes.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    A[Channel link] --> B[yt-dlp lists the<br>300 newest uploads]
+    B --> C[YouTube Data API<br>exact views + dates]
+    C --> D[Rank by views vs<br>channel average]
+    D --> E[You tick videos]
+    E --> F{Captions on YouTube?}
+    F -- yes --> G[Save captions]
+    F -- no --> H[Download audio<br>Whisper transcribes it]
+    E --> I[Video or MP3<br>via yt-dlp]
+    G --> J[Folder per channel<br>+ report.csv]
+    H --> J
+    I --> J
+```
 
 There are two Python files.
 
@@ -122,6 +137,16 @@ There are two Python files.
 3. **vs avg:** each video's views divided by the average views of those 300 uploads
 4. **Downloading:** the ticked videos are written to a small JSON file and passed to `youtube_srt.py --picked`, once per type (twice for "Both")
 5. **Not freezing:** fetching a list and downloading take seconds to minutes, so they run in background threads. tkinter can only be touched from its own thread, so the threads put their results in a queue and a small function (`poll`) checks that queue every 200 ms and updates the window
+
+## Why I built it
+
+I make a lot of different content: UGC, animation, story videos, Roblox animation, product reviews. You can't just make a video and hope it works. It has to follow what's working right now, and the only real way to know that is to study the channels that are already winning.
+
+A big channel getting lots of views doesn't tell you much. It might just have a huge following, or it got there first, or it's the "meta" of that niche. The videos worth studying are the ones doing far better than that channel usually does, especially on smaller channels. And one script on its own teaches you nothing. You need dozens, side by side, to see what overlaps: the hooks, the pacing, how the story moves.
+
+I'd used paid tools like vidIQ. They help, but they're subscriptions, they're full of things I don't need, and the simple thing I actually wanted (give me the best videos from this channel and let me grab their scripts in bulk) isn't really there. So I built my own.
+
+The tool only **collects** the data. I use other AI tools afterwards to study the scripts: not to copy them, but to understand why they blew up (pacing, structure, how they market something). I picked this for the challenge because it's a problem I run into all the time and it was clearly solvable, and it's something I'll keep using every day.
 
 ## The hardest parts
 
@@ -167,7 +192,9 @@ This is for personal research. Downloading other people's videos can go against 
 | `gui.py` | the window |
 | `youtube_srt.py` | the downloader (also works from the command line) |
 | `test_youtube_srt.py` | unit tests |
+| `requirements.txt` | exact library versions |
 | `setup.sh` | one-time install |
 | `YouTube Research.command` | double-click launcher |
+| `.github/workflows/tests.yml` | runs the tests on every push |
 | `RESEARCH.md` | what I had to learn and what went wrong |
 | `AI.md` | how I used AI on this project |
