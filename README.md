@@ -6,6 +6,20 @@ A small desktop app for finding the videos that actually worked on a YouTube cha
 
 You type a channel, it shows you a table of that channel's videos with views, upload date and how each one did compared with the channel's normal. You tick the ones you care about and download them as transcripts, videos, MP3 audio, or transcripts and video together.
 
+## Screenshots
+
+**Gneef's most popular Shorts from the last month**, three of them ticked to download as videos:
+
+![Popular Shorts this month](screenshots/popular-this-month-shorts.jpg)
+
+**MrBeast's most popular long videos from the last year:**
+
+![Popular long-form videos this year](screenshots/popular-this-year-long-form.jpg)
+
+**After clicking Download ticked**, the transcript is saved into a `MrBeast - Transcripts` folder:
+
+![Download finished](screenshots/download-finished.jpg)
+
 ## Why I built it
 
 I make story videos for YouTube Shorts. When I study other channels I want to know which of their videos really took off, not just which ones are newest. YouTube's own channel page doesn't make that easy, and copying titles and view counts into a spreadsheet by hand takes forever.
