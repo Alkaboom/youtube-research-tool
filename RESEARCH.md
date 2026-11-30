@@ -96,7 +96,7 @@ I decided not to add comments, likes, AI summaries or title tracking. They were 
 
 ## 10. Making the window dark
 
-tkinter's default look on Mac ignores most colour settings. I learned that the built-in `clam` theme accepts custom colours, so the whole theme is set in one block at the top of `gui.py`. I first had hover effects on buttons, then took them out. They added code I'd have to explain without making the tool more useful.
+tkinter's default look on Mac ignores most colour settings. I learned that the built-in `clam` theme accepts custom colours, so the whole theme is set in one block at the top of `gui.py`.
 
 ## Sources I used
 

@@ -6,7 +6,7 @@ I chose the problem and drove the project. Concretely:
 
 - **Requirements.** Latest vs Popular, Week / Month / Year only applying to Popular, Select all, Transcripts / Videos / Audio / Both, one folder per channel, file names with exact view counts
 - **Technical decisions.** Python and tkinter instead of C++ so the whole thing stays small enough for me to understand. Bringing in the YouTube Data API once it was clear yt-dlp couldn't give exact views or Shorts dates, and only asking it for views and dates (no comments or likes). Plain `urllib` instead of Google's client library
-- **Keeping it simple.** I cut things that added code without adding value: hover effects, comments, likes, AI summaries
+- **Keeping it simple.** I left out things that would add code without helping the research: comments, likes, AI summaries
 - **Testing by using it.** Most of the real bugs came from me running it on real channels and noticing something was off: Long form looking like it did nothing, the date filter "sticking" after switching back to Latest, a cut-off folder name, no scrollbar on the table
 
 ## The tools
@@ -21,7 +21,6 @@ I chose the problem and drove the project. Concretely:
 - "vs avg" was averaged over a different number of videos depending on the mode, so the same video showed different scores (#6)
 - Its suggestion to use YouTube's own popular-sort URL didn't work, yt-dlp ignores it (#2)
 - When listing failed, the old results stayed on screen, which hid the real reason (#7)
-- It tended to write packed code (several statements on one line) and add visual extras I hadn't asked for
 
 ## How I checked it
 
