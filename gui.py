@@ -90,7 +90,7 @@ bar = ttk.Scrollbar(holder, orient='vertical', command=table.yview); table.confi
 bar.pack(side='right', fill='y'); table.pack(side='left', fill='both', expand=True)
 
 bottom = ttk.Frame(frame); bottom.pack(fill='x')
-folder = tk.StringVar(value='/Users/yami/roblox animation/compatitor vids n transcript')
+folder = tk.StringVar(value=str(Path.home() / 'Downloads' / 'YouTube Research'))
 ttk.Button(bottom, text='Save to…', command=lambda: folder.set(filedialog.askdirectory(initialdir=folder.get()) or folder.get())).pack(side='left')
 shown = tk.StringVar(); folder.trace_add('write', lambda *_: shown.set('…/' + Path(folder.get()).name)); folder.set(folder.get())
 ttk.Label(bottom, textvariable=shown, style='Muted.TLabel').pack(side='left', padx=8)  # only the folder's own name fits
@@ -205,6 +205,7 @@ def tick_all():  # Select all ticks every row shown; when all are already ticked
 
 def export():
     if state['rows']:
+        Path(folder.get()).mkdir(parents=True, exist_ok=True)
         path = Path(folder.get()) / f'{state["channel"]} - list {datetime.now():%Y%m%d-%H%M}.csv'
         with path.open('w', newline='', encoding='utf-8-sig') as handle:
             out = csv.writer(handle); out.writerow(['title', 'views', 'uploaded', 'vs avg', 'url'])

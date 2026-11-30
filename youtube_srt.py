@@ -259,7 +259,7 @@ def main():
     parser.add_argument('--model', default='base', help='Whisper model, e.g. base or small (larger is slower)')
     parser.add_argument('--speech-language', default=None, help='Spoken language code, e.g. en; default: auto-detect')
     parser.add_argument('--language', default='en.*', help='yt-dlp language selector (default: en.*; e.g. es or all,-live_chat)')
-    parser.add_argument('-o', '--output', default='/Users/yami/roblox animation/compatitor vids n transcript', help='Parent output directory')
+    parser.add_argument('-o', '--output', default=str(Path.home() / 'Downloads' / 'YouTube Research'), help='Parent output directory')
     parser.add_argument('--zip', action=argparse.BooleanOptionalAction, default=True, help='Create ZIP (default: enabled)')
     parser.add_argument('--cookies-from-browser', help='Optional browser, e.g. chrome or firefox; only used if supplied')
     parser.add_argument('--picked', help='JSON file {"channel": ..., "entries": [{"id", "title", "view_count"}]} of videos to download instead of listing')
