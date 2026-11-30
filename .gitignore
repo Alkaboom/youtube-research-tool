@@ -1,0 +1,6 @@
+# never commit the API key, the Python environment or downloaded media
+youtube_api_key.txt
+.venv/
+__pycache__/
+.DS_Store
+srt-downloads/
