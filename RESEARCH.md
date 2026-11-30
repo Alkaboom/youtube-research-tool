@@ -2,6 +2,8 @@
 
 Things I didn't know when I started, how I found out, and what went wrong along the way. Roughly in the order it happened.
 
+The goal was simple: collect scripts from the videos that actually performed on a channel, in bulk, including the ones with no transcript, so I'd have enough data to study what makes a video work. Most of the problems below came from YouTube not handing that data over easily.
+
 ## 1. Getting a channel's videos without downloading them
 
 **What I needed:** a list of a channel's videos with titles and views, fast, without downloading anything.

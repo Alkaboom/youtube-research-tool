@@ -22,11 +22,22 @@ You type a channel, it shows you a table of that channel's videos with views, up
 
 ## Why I built it
 
-I make story videos for YouTube Shorts. When I study other channels I want to know which of their videos really took off, not just which ones are newest. YouTube's own channel page doesn't make that easy, and copying titles and view counts into a spreadsheet by hand takes forever.
+I make a lot of different content: UGC, animation, story videos, Roblox animation, product reviews. You can't just make a video and hope it works. It has to follow what's working right now, and the only real way to know that is to study the channels that are already winning.
 
-I'm also collecting examples to train an AI model on what a good video looks like (pacing, hooks, that kind of thing). For that I need the video, the transcript and the numbers together, in a tidy folder, for a lot of videos at once.
+There's a catch though. A big channel getting lots of views doesn't tell you much. It might just have a huge following, or it got there first, or it's the "meta" of that niche. The videos worth studying are the ones doing far better than that channel usually does, especially on smaller channels. And one script on its own teaches you nothing. You need dozens, side by side, to see what overlaps: the hooks, the pacing, how the story moves.
 
-So the problem was: **given a channel, show me its best videos and let me save them in bulk.**
+Getting that data by hand was the problem:
+
+- Most transcript sites only do **one video at a time**. Ten or twenty videos means sitting there clicking and waiting
+- **Some videos don't have transcripts at all**, so they just get skipped
+- Channels post new videos constantly, so you're always behind
+- Trends move fast. If I spend hours collecting and comparing scripts, someone else gets there first
+
+I'd also used paid tools like vidIQ. They help, but they're subscriptions, they're full of things I don't need, and the simple thing I actually wanted (give me the best videos from this channel and let me grab their scripts in bulk) isn't really there.
+
+So I built my own. You pick a channel, see which videos really outperformed, tick the ones you want, and leave it running. If a video has captions it uses them, and if it doesn't, it transcribes the audio itself with Whisper on my own computer, so no video gets ignored and nothing is paid. Come back later and the whole data set is sitting in a folder: transcripts, videos or audio, whatever I picked.
+
+The tool only **collects** the data. I use other AI tools afterwards to study the scripts: not to copy them, but to understand why they blew up (pacing, structure, how they market something). I picked this for the challenge because it's a problem I run into all the time and it was clearly solvable, and it's something I'll keep using every day.
 
 ## What it does
 
@@ -111,6 +122,22 @@ There are two Python files.
 3. **vs avg:** each video's views divided by the average views of those 300 uploads
 4. **Downloading:** the ticked videos are written to a small JSON file and passed to `youtube_srt.py --picked`, once per type (twice for "Both")
 5. **Not freezing:** fetching a list and downloading take seconds to minutes, so they run in background threads. tkinter can only be touched from its own thread, so the threads put their results in a queue and a small function (`poll`) checks that queue every 200 ms and updates the window
+
+## The hardest parts
+
+Full details are in [RESEARCH.md](RESEARCH.md), but these took the most attempts:
+
+- **Getting real numbers for Shorts.** It took three tries. yt-dlp's date option worked in the terminal but gave nothing for Shorts, and the views were rounded ("2M"). Moving to yt-dlp's Python library made every date blank, because it returns a timestamp instead. In the end I brought in the official YouTube Data API for exact views and dates, and kept yt-dlp for the listing because it's free and doesn't use up the API quota
+- **"Popular" this week / month / year.** YouTube's own popular sort can't be reached this way, so I had to build my own ranking. Then the "vs avg" score came out different depending on which button you clicked first, until the average was always taken over the same 300 uploads
+- **Keeping the window responsive.** Downloads take minutes. The first version froze, then crashed with a thread error, and only worked once all the slow work moved to the background and the results came back through a queue
+
+## What I'm proud of
+
+- **No video gets skipped.** If there are no captions, Whisper transcribes the audio locally. That was the thing that annoyed me most about other tools
+- **I can leave it running.** Pick 20, 40 or 100 videos, click download, come back later to a full data set. What used to be hours of clicking is now a few minutes of setup
+- **It shows what actually worked,** not just what's newest. The "vs avg" score separates real outliers from videos that only did well because the channel is big
+- **Select and unselect.** If a video isn't relevant I just untick it, or Select all and remove a few
+- **It's free and it's mine.** It does the few things I need, without a subscription
 
 ## Limitations
 
