@@ -130,14 +130,18 @@ def collect(args, runner=execute):
     base = [args.ytdlp, '--ignore-config', '--no-progress', '--socket-timeout', '30', '--retries', '2', '--extractor-retries', '2']
     if args.cookies_from_browser:
         base += ['--cookies-from-browser', args.cookies_from_browser]
-    print(f'Finding up to {args.count} videos…', flush=True)
-    listing = runner(base + ['--flat-playlist', '--dump-single-json', '--skip-download', '--playlist-end', str(args.count), '--', url])
-    if listing.returncode:
-        raise RuntimeError('Could not list videos.\n' + listing.stderr[-3000:])
-    try:
-        info = json.loads(listing.stdout)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError('YouTube returned an unreadable video listing.') from exc
+    if getattr(args, 'picked', None):  # the window already listed the channel; use only the videos ticked there
+        info = json.loads(Path(args.picked).read_text(encoding='utf-8'))
+        args.count = len(info['entries'])
+    else:
+        print(f'Finding up to {args.count} videos…', flush=True)
+        listing = runner(base + ['--flat-playlist', '--dump-single-json', '--skip-download', '--playlist-end', str(args.count), '--', url])
+        if listing.returncode:
+            raise RuntimeError('Could not list videos.\n' + listing.stderr[-3000:])
+        try:
+            info = json.loads(listing.stdout)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError('YouTube returned an unreadable video listing.') from exc
     entries = info.get('entries') if 'entries' in info else [info]
     entries = list(entries or [])[:args.count]
     channel = info.get('channel') or info.get('uploader')
@@ -145,7 +149,7 @@ def collect(args, runner=execute):
         channel = next((e.get('channel') or e.get('uploader') for e in entries if e and (e.get('channel') or e.get('uploader'))), None)
     channel = channel or (urlparse(url).path.split('/')[1].lstrip('@')) or 'YouTube'
     media = getattr(args, 'download', 'transcripts')
-    folder = Path(args.output).expanduser().resolve() / (safe_name(channel) + (' - Videos' if media == 'videos' else ' - Transcripts'))
+    folder = Path(args.output).expanduser().resolve() / (safe_name(channel) + {'videos': ' - Videos', 'audio': ' - Audio'}.get(media, ' - Transcripts'))
     if folder.exists() or Path(str(folder) + '.zip').exists():
         folder = folder.parent / (folder.name + ' - ' + stamp)
     folder.mkdir(parents=True)
@@ -157,34 +161,35 @@ def collect(args, runner=execute):
             entry = entry or {}
             vid = entry.get('id', '')
             title = entry.get('title') or vid or 'Unavailable video'
+            views = entry.get('view_count')  # rounded on Shorts (YouTube lists "2M views")
             print(f'[{index}/{len(entries)}] {title}', flush=True)
             if not re.fullmatch(r'[A-Za-z0-9_-]{11}', vid):
-                rows.append(dict(title=title, url='', status='unavailable', files='', detail='Missing or invalid video ID'))
+                rows.append(dict(title=title, views=views if isinstance(views, int) else '',url='', status='unavailable', files='', detail='Missing or invalid video ID'))
                 continue
             video_url = 'https://www.youtube.com/watch?v=' + vid
             target = folder / f'{index:04d}-{vid}'
             target.mkdir()
-            if media == 'videos':
-                result = runner(base + ['--no-playlist', '-f',
-                    'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/best',
-                    '--merge-output-format', 'mp4', '--remux-video', 'mp4',
-                    '-o', str(target / 'video.%(ext)s'), '--', video_url])
-                downloaded = sorted(p for p in target.glob('*.mp4') if p.stat().st_size > 0)
+            if media in ('videos', 'audio'):
+                ext = 'mp4' if media == 'videos' else 'mp3'
+                fetch = (['-f', 'bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/best', '--merge-output-format', 'mp4', '--remux-video', 'mp4']
+                         if media == 'videos' else ['-f', 'bestaudio/best', '-x', '--audio-format', 'mp3'])
+                result = runner(base + ['--no-playlist'] + fetch + ['-o', str(target / 'media.%(ext)s'), '--', video_url])
+                downloaded = sorted(p for p in target.glob('*.' + ext) if p.stat().st_size > 0)
                 files = []
                 for path in downloaded:
-                    stem = safe_name(title)
-                    dest = folder / (stem + '.mp4')
+                    stem = safe_name(f'{title} - {views:,} views' if isinstance(views, int) else title)
+                    dest = folder / f'{stem}.{ext}'
                     suffix = 2
                     while dest.exists():
-                        dest = folder / f'{stem} ({suffix}).mp4'
+                        dest = folder / f'{stem} ({suffix}).{ext}'
                         suffix += 1
                     path.rename(dest)
                     files.append(dest)
                 status = 'ok' if files and not result.returncode else 'failed'
-                rows.append(dict(title=title, url=video_url, status=status,
+                rows.append(dict(title=title, views=views if isinstance(views, int) else '',url=video_url, status=status,
                     files='; '.join(p.name for p in files), detail=result.stderr[-2000:] if result.returncode else ''))
                 shutil.rmtree(target)
-                print(f'  {status}: {len(files)} video file(s)', flush=True)
+                print(f'  {status}: {len(files)} {ext.upper()} file(s)', flush=True)
                 continue
             result = subprocess.CompletedProcess([], 0, '', '')
             direct_done = False
@@ -219,18 +224,18 @@ def collect(args, runner=execute):
                     status, detail = 'failed', str(exc)[-2000:]
             files = title_files(files, folder, title)
             shutil.rmtree(target)
-            rows.append(dict(title=title, url=video_url, status=status,
+            rows.append(dict(title=title, views=views if isinstance(views, int) else '',url=video_url, status=status,
                 files='; '.join(str(p.relative_to(folder)) for p in files), detail=detail))
             print(f'  {status}: {len(files)} SRT file(s)', flush=True)
     except KeyboardInterrupt:
         print('\nStopped. Saving completed results…')
     with (folder / 'report.csv').open('w', newline='', encoding='utf-8-sig') as handle:
-        writer = csv.DictWriter(handle, fieldnames=['title', 'url', 'status', 'files', 'detail'])
+        writer = csv.DictWriter(handle, fieldnames=['title', 'views', 'url', 'status', 'files', 'detail'])
         writer.writeheader()
         writer.writerows(rows)
     (folder / 'run.json').write_text(json.dumps(dict(source=url, requested=args.count, language=args.language,
         processed=len(rows), listed=len(entries)), indent=2), encoding='utf-8')
-    extension = 'mp4' if media == 'videos' else 'srt'
+    extension = {'videos': 'mp4', 'audio': 'mp3'}.get(media, 'srt')
     count = len(list(folder.glob('*.' + extension)))
     print(f'\nSaved {count} {extension.upper()} file(s): {folder}')
     if args.zip:
@@ -248,7 +253,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('url', nargs='?', help='YouTube channel, @handle, playlist, or individual video')
     parser.add_argument('-n', '--count', type=positive, default=None, help='Number of videos to check (default: 10)')
-    parser.add_argument('--download', choices=['transcripts', 'videos'], default='transcripts', help='Select separate transcript or video downloads')
+    parser.add_argument('--download', choices=['transcripts', 'videos', 'audio'], default='transcripts', help='Select separate transcript, video or MP3 audio downloads')
     parser.add_argument('--kind', choices=['shorts', 'videos'], default='shorts', help='Channel tab (default: shorts)')
     parser.add_argument('--mode', choices=['auto', 'transcribe', 'captions'], default='auto', help='auto (default): fast existing captions then speech fallback; captions: existing captions only; transcribe: always use audio')
     parser.add_argument('--model', default='base', help='Whisper model, e.g. base or small (larger is slower)')
@@ -257,6 +262,7 @@ def main():
     parser.add_argument('-o', '--output', default='/Users/yami/roblox animation/compatitor vids n transcript', help='Parent output directory')
     parser.add_argument('--zip', action=argparse.BooleanOptionalAction, default=True, help='Create ZIP (default: enabled)')
     parser.add_argument('--cookies-from-browser', help='Optional browser, e.g. chrome or firefox; only used if supplied')
+    parser.add_argument('--picked', help='JSON file {"channel": ..., "entries": [{"id", "title", "view_count"}]} of videos to download instead of listing')
     args = parser.parse_args()
     try:
         import certifi

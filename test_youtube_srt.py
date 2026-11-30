@@ -46,6 +46,27 @@ class Tests(unittest.TestCase):
             self.assertNotIn('--write-subs', calls[1])
             self.assertNotIn('--skip-download', calls[1])
 
+    def test_picked_audio_named_with_views(self):
+        # the window passes a JSON list of ticked videos; audio comes out as MP3 named "title - views"
+        with tempfile.TemporaryDirectory() as directory:
+            picked = Path(directory) / 'picked.json'
+            picked.write_text(json.dumps({'channel': 'Example', 'entries': [
+                {'id': 'abcdefghijk', 'title': 'A Short', 'view_count': 2062778}]}))
+            args = argparse.Namespace(url='@example', kind='shorts', count=None, output=directory, picked=str(picked),
+                ytdlp='yt-dlp', language='en.*', cookies_from_browser=None, zip=False, download='audio')
+            calls = []
+            def runner(cmd):
+                calls.append(cmd)
+                (Path(cmd[cmd.index('-o') + 1]).parent / 'media.mp3').write_bytes(b'test audio placeholder')
+                return subprocess.CompletedProcess(cmd, 0, '', '')
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(collect(args, runner), 0)
+            folder = Path(directory) / 'Example - Audio'
+            self.assertTrue((folder / 'A Short - 2,062,778 views.mp3').exists())
+            self.assertEqual(len(calls), 1)  # no channel listing: the picked file replaces it
+            self.assertIn('--audio-format', calls[0])
+            self.assertIn('2062778', (folder / 'report.csv').read_text(encoding='utf-8-sig'))
+
     def test_urls(self):
         for value in ['@example', 'https://youtube.com/@example/videos', 'https://youtube.com/@example/shorts?x=1']:
             self.assertEqual(source_url(value, 'shorts'), 'https://www.youtube.com/@example/shorts')

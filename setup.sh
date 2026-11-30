@@ -22,4 +22,4 @@ if ! command -v deno >/dev/null; then
     echo "For full YouTube support install Deno: https://deno.com/"
   fi
 fi
-echo 'Ready. Run: ./run.sh'
+echo 'Ready. Run: .venv/bin/python gui.py  (or double-click "YouTube Research.command")'
